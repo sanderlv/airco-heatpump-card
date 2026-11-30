@@ -7,7 +7,7 @@
  * MIT License
  */
 
-const CARD_VERSION = "0.6.1";
+const CARD_VERSION = "0.6.2";
 const CARD_TAG = "airco-heatpump-card";
 
 // ---------------------------------------------------------------------------
@@ -56,7 +56,7 @@ const TEXTS = {
     help_comp: "Compressor color: discharge gas temperature, from grey (below 40 °C) via orange to red (above 95 °C).",
     help_lines: "Moving dashes: refrigerant flows while the compressor runs. Thick line = gas, thin line = liquid. The flow reverses when cooling or defrosting.",
     help_snow: "Snowflake on the outdoor unit: defrost.",
-    help_cop: "COP ≈ is an estimate, not a measurement.",
+    help_cop: "COP ≈ is an estimate, not a measurement. At low load (coil less than 8 °C from the room) it shows –.",
     help_tap: "Tap the thermostat button on the indoor unit for the controls, any other part for its history.",
     thermostat: "Thermostat",
     fan_speed: "Fan speed",
@@ -118,7 +118,7 @@ const TEXTS = {
     help_comp: "Kleur van de compressor: persgastemperatuur, van grijs (onder 40 °C) via oranje naar rood (boven 95 °C).",
     help_lines: "Bewegende streepjes: koudemiddel stroomt zolang de compressor draait. Dikke leiding = gas, dunne = vloeistof. Bij koelen en defrost draait de stroom om.",
     help_snow: "Sneeuwvlok op de buitenunit: defrost.",
-    help_cop: "COP ≈ is een schatting, geen meting.",
+    help_cop: "COP ≈ is een schatting, geen meting. Bij lage belasting (wisselaar minder dan 8 °C van de kamer) staat er –.",
     help_tap: "Tik op het thermostaatknopje van de binnenunit voor de bediening, op de rest voor de geschiedenis.",
     thermostat: "Thermostaat",
     fan_speed: "Ventilatorstand",
@@ -227,6 +227,8 @@ const DEFAULTS = {
 
 const AIR_DENSITY = 1.2; // kg/m³
 const AIR_HEAT_CAPACITY = 1005; // J/(kg·K)
+// Below this coil-to-room difference (K) the COP estimate is too unreliable to show.
+const MIN_COIL_DIFF = 8;
 const DEFAULT_AIRFLOW = [300, 400, 500, 600, 660]; // m³/h for indoor fan speed 1, 2, 3, ...
 // Up/down vanes (MHI-AC-Ctrl: 1 = Up, 2 = Up/Center, 3 = Center/Down, 4 = Down, 5 = Swing):
 // how far down the air streaks reach. Up = short (the air goes forward), Down = long.
@@ -1123,6 +1125,8 @@ class AircoHeatpumpCard extends HTMLElement {
       if (coil == null) continue;
       if (heating && coil <= s.room) continue;
       if (cooling && coil >= s.room) continue;
+      // Low load: a small sensor error gives a large error in the heat, so show no COP at all.
+      if (Math.abs(coil - s.room) < MIN_COIL_DIFF) return null;
       const table = s.unit.airflow || DEFAULT_AIRFLOW;
       const airflow = table[clamp(Math.round(s.fan), 1, table.length) - 1];
       const deltaT = Math.abs(coil - s.room) * this._config.coil_factor;

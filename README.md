@@ -160,7 +160,7 @@ in the ESPHome config). Without them, tapping a vane icon switches swing on or o
 | --- | --- |
 | Power | Electrical power of the outdoor unit. From a power sensor, or current × `voltage`. |
 | Today | Energy used today. |
-| COP ≈ | Estimated efficiency: delivered heat (or cooling) ÷ electrical power, with the estimated heat in kW below it. Shows `–` while the compressor stands still and during defrost. See [About the COP](#about-the-cop). |
+| COP ≈ | Estimated efficiency: delivered heat (or cooling) ÷ electrical power, with the estimated heat in kW below it. Shows `–` while the compressor stands still, during defrost and at low load (see [About the COP](#about-the-cop)). See [About the COP](#about-the-cop). |
 | Compressor | Compressor frequency now, with total compressor run hours below it. |
 | Defrost today | Number of defrosts since midnight, total minutes and start time of the last one. |
 | Filter | Days (or run hours) since the filter was cleaned, against the interval. The bar turns orange at 80 % and red when cleaning is due. |
@@ -398,7 +398,9 @@ COP  = heat / electrical power
 
 The airflow per fan speed comes from `airflow` (default 300–660 m³/h). When cooling, only the temperature drop is counted,
 not the water taken out of the air, so cooling is underestimated. At low compressor speed the difference between coil and
-room is small, so the estimate is least reliable there. Treat the number as a trend, not a measurement.
+room is small: an error of 1 °C in a sensor then gives an error of 25 % or more in the heat. So when the coil of a
+running indoor unit is less than 8 °C warmer (or colder) than the room, the card shows `–` instead of a COP.
+Treat the number as a trend, not a measurement.
 
 ### Airflow from the datasheet
 

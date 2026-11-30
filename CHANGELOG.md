@@ -7,6 +7,13 @@ Versions follow [Semantic Versioning](https://semver.org): MAJOR.MINOR.PATCH.
 - **MINOR**: new features, existing configurations keep working.
 - **PATCH**: bug fixes only.
 
+## [0.6.2] - 2026-11-30
+
+### Fixed
+
+- No more impossible COP values (below 1) at low load. When the coil of a running indoor unit is less than
+  8 °C warmer (or colder) than the room, the COP tile shows `–`: the estimate is too unreliable there.
+
 ## [0.6.1] - 2026-11-27
 
 ### Changed
