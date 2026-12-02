@@ -7,7 +7,7 @@
  * MIT License
  */
 
-const CARD_VERSION = "0.6.2";
+const CARD_VERSION = "0.7.0";
 const CARD_TAG = "airco-heatpump-card";
 
 // ---------------------------------------------------------------------------
@@ -390,19 +390,28 @@ function airColumn(x, unit, column) {
 // Positions of everything in the drawing (viewBox width is 400).
 // Width of an indoor unit in the drawing.
 const UNIT_W = 176;
+// Most indoor units on one outdoor unit (multi-split).
+const MAX_UNITS = 3;
 
 function makeLayout(count) {
-  const single = count === 1;
   // The outdoor unit is drawn at 178 x 120 and scaled down, so the indoor units get more room.
-  const out = { x: 12, y: single ? 74 : 104, w: 178, h: 120, s: 0.84 };
-  const units = single
-    ? [{ x: 208, y: 30, gasY: 46, liqY: 58 }]
-    : [
-        { x: 208, y: 18, gasY: 34, liqY: 46 },
-        { x: 208, y: 158, gasY: 186, liqY: 174 },
-      ];
+  const out = { x: 12, y: [74, 104, 147][count - 1], w: 178, h: 120, s: 0.84 };
+  // Gas line above the liquid line for the top unit, below it for the bottom unit.
+  // The middle unit of three sits level with the outdoor unit, so its lines run straight across.
+  const units = [
+    [{ x: 208, y: 30, gasY: 46, liqY: 58 }],
+    [
+      { x: 208, y: 18, gasY: 34, liqY: 46 },
+      { x: 208, y: 158, gasY: 186, liqY: 174 },
+    ],
+    [
+      { x: 208, y: 18, gasY: 34, liqY: 46 },
+      { x: 208, y: 158, gasY: out.y + 32 * out.s, liqY: out.y + 48 * out.s },
+      { x: 208, y: 298, gasY: 326, liqY: 314 },
+    ],
+  ][count - 1];
   return {
-    height: single ? 228 : 276,
+    height: [228, 276, 416][count - 1],
     out,
     units,
     wallX: 176,
@@ -643,7 +652,7 @@ class AircoHeatpumpCard extends HTMLElement {
       throw new Error("Set 'entity' (a climate entity) or 'indoor' (a list of indoor units)");
     }
     indoor = indoor.map((u) => (typeof u === "string" ? { climate: u } : { ...u }));
-    if (indoor.length > 2) throw new Error("At most 2 indoor units per outdoor unit");
+    if (indoor.length > MAX_UNITS) throw new Error(`At most ${MAX_UNITS} indoor units per outdoor unit`);
     for (const u of indoor) {
       if (!u.climate || !u.climate.startsWith("climate.")) {
         throw new Error("Every indoor unit needs 'climate: climate.xxx'");
@@ -678,7 +687,7 @@ class AircoHeatpumpCard extends HTMLElement {
   }
 
   getCardSize() {
-    return 7;
+    return this._config?.indoor?.length === 3 ? 9 : 7;
   }
 
   getGridOptions() {
@@ -1689,7 +1698,7 @@ function toFormData(config) {
     if (Array.isArray(copy.airflow)) copy.airflow = copy.airflow.join(", ");
     return copy;
   };
-  return { ...DEFAULTS, ...rest, unit0: unit(units[0]), unit1: unit(units[1]) };
+  return { ...DEFAULTS, ...rest, unit0: unit(units[0]), unit1: unit(units[1]), unit2: unit(units[2]) };
 }
 
 // Removes empty values, also inside nested objects.
@@ -1709,12 +1718,12 @@ function compact(obj) {
 
 // Form data -> card config (defaults and empty fields left out, so the YAML stays short).
 function fromFormData(type, data) {
-  const { unit0, unit1, ...rest } = data;
+  const { unit0, unit1, unit2, ...rest } = data;
   const config = { type, ...compact(rest) };
   for (const [key, value] of Object.entries(DEFAULTS)) {
     if (config[key] === value) delete config[key];
   }
-  const indoor = [unit0, unit1]
+  const indoor = [unit0, unit1, unit2]
     .map((u) => compact(u))
     .filter((u) => u.climate)
     .map((u) => {
@@ -1819,6 +1828,12 @@ function buildSchema(data) {
       title: "Second indoor unit on the same outdoor unit (optional)",
       schema: unitSchema(1),
     },
+    {
+      type: "expandable",
+      name: "unit2",
+      title: "Third indoor unit on the same outdoor unit (optional)",
+      schema: unitSchema(2),
+    },
     { type: "expandable", name: "entities", title: "Outdoor unit sensors", schema: sensorFields(OUTDOOR_KEYS, -1) },
     {
       type: "expandable",
@@ -1860,7 +1875,7 @@ class AircoHeatpumpCardEditor extends HTMLElement {
     this._form.schema = this._schema;
   }
 
-  // Sensors the card finds by itself, per section: "out" (outdoor unit, read via the first indoor unit), 0 or 1.
+  // Sensors the card finds by itself, per section: "out" (outdoor unit, read via the first indoor unit), 0, 1 or 2.
   _foundFor(section) {
     const unit = this._data[`unit${section === "out" ? 0 : section}`] || {};
     if (!unit.climate) return {};
@@ -1872,7 +1887,7 @@ class AircoHeatpumpCardEditor extends HTMLElement {
   // Fills the sensor fields with what the card finds by itself, so the editor shows the sensors in use.
   // Remembers which values were filled in, so they can be left out of the YAML again.
   _withFound(data) {
-    this._shown = { out: {}, 0: {}, 1: {} };
+    this._shown = { out: {}, 0: {}, 1: {}, 2: {} };
     const fill = (own, section) => {
       const merged = { ...(own || {}) };
       for (const [key, id] of Object.entries(this._foundFor(section))) {
@@ -1883,7 +1898,7 @@ class AircoHeatpumpCardEditor extends HTMLElement {
       return merged;
     };
     const shown = { ...data, entities: fill(data.entities, "out") };
-    for (const i of [0, 1]) {
+    for (const i of [0, 1, 2]) {
       const unit = data[`unit${i}`];
       if (unit?.climate) shown[`unit${i}`] = { ...unit, entities: fill(unit.entities, i) };
     }
@@ -1900,7 +1915,7 @@ class AircoHeatpumpCardEditor extends HTMLElement {
       return own;
     };
     const own = { ...data, entities: strip(data.entities, "out") };
-    for (const i of [0, 1]) {
+    for (const i of [0, 1, 2]) {
       if (data[`unit${i}`]) own[`unit${i}`] = { ...data[`unit${i}`], entities: strip(data[`unit${i}`].entities, i) };
     }
     return own;

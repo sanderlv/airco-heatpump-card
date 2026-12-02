@@ -17,7 +17,7 @@ With [MHI-AC-Ctrl](https://github.com/ginkage/MHI-AC-Ctrl-ESPHome) (ESPHome) the
 - **Temperatures**: outdoor air, outdoor coil, discharge gas, superheat, expansion valve, indoor coil, room and setpoint.
 - **Tiles**: power, energy today, estimated COP, compressor, defrosts today and filter counters.
 - **Timeline** of the last 24 hours.
-- **Two indoor units on one outdoor unit** (multi-split).
+- **Up to three indoor units on one outdoor unit** (multi-split).
 - **Visual editor** that shows which sensors were found automatically.
 - **Built-in explanation**: the ⓘ button opens a short explanation of the colors and the drawing inside the card.
 - **Thermostat button** on every indoor unit opens the climate controls.
@@ -52,7 +52,7 @@ Edit a dashboard → **Add card** → search for **Airco Heat Pump Card**.
 2. Open **Indoor unit sensors** and **Outdoor unit sensors**. The editor fills in the sensors it found by itself,
    marked *✓ Found automatically*. Empty fields say *Not found automatically*: pick those yourself.
    Only sensors you choose or change are written to the YAML; clear a field to go back to the automatic one.
-3. Optional: a **filter helper** (see [Filter counter](#filter-counter)), a second indoor unit, language and animations.
+3. Optional: a **filter helper** (see [Filter counter](#filter-counter)), a second and third indoor unit, language and animations.
 
 Everything can also be set in YAML, see [Configuration](#configuration).
 
@@ -211,7 +211,7 @@ indoor:
     filter_days: 14
 ```
 
-### Two indoor units on one outdoor unit
+### Two or three indoor units on one outdoor unit
 
 ```yaml
 type: custom:airco-heatpump-card
@@ -221,9 +221,11 @@ indoor:
     name: Bedroom
   - climate: climate.study
     name: Study
+  - climate: climate.attic
+    name: Attic
 ```
 
-The outdoor values (compressor, defrost, power, ...) are read from the **first** indoor unit.
+Leave out the third unit for a 2-unit multi-split. The outdoor values (compressor, defrost, power, ...) are read from the **first** indoor unit.
 
 ### Indoor unit drawing
 
@@ -263,7 +265,7 @@ Per indoor unit:
 | Option | Description |
 | --- | --- |
 | `climate` | Climate entity (required). |
-| `name` | Name shown in the drawing (only with two indoor units). |
+| `name` | Name shown in the drawing (only with two or three indoor units). |
 | `filter` | `input_datetime` (counts days) or `input_number` (counts run hours). |
 | `filter_days` / `filter_hours` | Interval before the filter needs cleaning (default 30 days / 300 hours). |
 | `airflow` | Airflow in m³/h per indoor fan speed, from the datasheet. See [Airflow from the datasheet](#airflow-from-the-datasheet). |
@@ -331,7 +333,7 @@ Settings → Devices & services → **Helpers** → **Create helper** → **Date
 Open the new helper and set the date the filter was last cleaned (today, if you just cleaned it).
 Until the helper has a date, the card hides the filter tile.
 
-With two indoor units on one card, create a helper for each of them.
+With more indoor units on one card, create a helper for each of them.
 
 ### 2. Link it to the indoor unit
 
@@ -352,7 +354,7 @@ indoor:
 - The tile shows the days since cleaning against the interval, for example `9 / 14 d`.
 - The bar is green, turns orange at 80 % of the interval and red when cleaning is due. Then the tile says *clean filter*.
 - After cleaning the filter, **tap the filter tile** and confirm. The card sets the helper to today and the counter starts at 0 again.
-- With two indoor units, each unit has its own tile, named after the unit (for example *Filter Bedroom*).
+- With more indoor units, each unit has its own tile, named after the unit (for example *Filter Bedroom*).
 
 ### How often?
 
@@ -427,7 +429,7 @@ indoor:
 | Nothing moves | Your device has "reduce motion" turned on. Set **Animations** to **Always**. |
 | The filter tile is missing | No filter helper is set for the indoor unit, or the helper has no date yet. See [Filter counter](#filter-counter). |
 | A value shows `–` | The sensor was not found or is unavailable. Pick it in the editor under the sensors sections. |
-| Power shows a wrong value with two indoor units | Outdoor values come from the first indoor unit. Put the unit whose sensors measure the outdoor unit first, or set `power` under `entities`. |
+| Power shows a wrong value with more indoor units | Outdoor values come from the first indoor unit. Put the unit whose sensors measure the outdoor unit first, or set `power` under `entities`. |
 
 ## Versions
 

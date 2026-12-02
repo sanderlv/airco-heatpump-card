@@ -7,6 +7,13 @@ Versions follow [Semantic Versioning](https://semver.org): MAJOR.MINOR.PATCH.
 - **MINOR**: new features, existing configurations keep working.
 - **PATCH**: bug fixes only.
 
+## [0.7.0] - 2026-12-02
+
+### Added
+
+- A third indoor unit on the same outdoor unit (multi-split with three units): add it under `indoor`,
+  or in the card editor under **Third indoor unit**. The middle unit sits level with the outdoor unit.
+
 ## [0.6.2] - 2026-11-30
 
 ### Fixed
